@@ -1,0 +1,35 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+out/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Secrets, in any workspace (apps/*, workers/*, jobs/*). Only examples with names are committed.
+.env
+.env.*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+*.pem
+*.key
+supabase/.branches/
+supabase/.temp/
+
+.DS_Store
+Thumbs.db
+
+# Claude Code: personal and machine-local files stay out of the public repo
+.claude/agent-memory/
+.claude/logs/
+.claude/settings.local.json
+.team/
+
+# Daxx's personal learning notes stay on his PC (decided 2026-12-18)
+docs/learn/
+
+# Supabase Studio saved queries are personal scratch work
+supabase/snippets/

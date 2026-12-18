@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Push and PR runs scan only their own commits for secrets; these two scan the whole history.
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC; also catches dependency or image drift
+
+# Read-only by default; jobs ask for more only if they need it.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the run that is now out of date; runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Lint, typecheck, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false # later steps (npm ci install scripts) never see the token
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    name: Build against local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false # later steps (npm ci install scripts) never see the token
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Same Supabase as on your PC, in the runner's Docker. Start applies migrations and seed.sql.
+      # Services the build doesn't need are skipped to save about a minute.
+      - name: Start local Supabase
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,supavisor,storage-api,realtime
+      - name: Check database access rules
+        run: docker exec -i supabase_db_nfl-dashboard psql -U postgres -d postgres -v ON_ERROR_STOP=1 < .github/scripts/check-db-privileges.sql
+      - name: Point the app at it
+        run: |
+          eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
+          test -n "$API_URL" && test -n "$PUBLISHABLE_KEY" || { echo "::error::supabase status -o env did not return API_URL and PUBLISHABLE_KEY"; exit 1; }
+          echo "::add-mask::$PUBLISHABLE_KEY"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: No server-only key names or values in the browser bundle
+        run: |
+          # Names, the secret-key prefix, and any JWT (the app uses publishable keys, so none belongs there).
+          if grep -rlE "SERVICE_ROLE|SECRET_KEY|sb_secret_|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\." apps/web/.next/static; then
+            echo "::error::A server-only key name or value reached the client bundle"; exit 1
+          fi
+          # The runner's actual server-only values, matched literally and never printed.
+          eval "$(npx supabase status -o env | grep -E '^(SECRET_KEY|SERVICE_ROLE_KEY|JWT_SECRET)=')"
+          test -n "$SECRET_KEY" && test -n "$SERVICE_ROLE_KEY" && test -n "$JWT_SECRET" || { echo "::error::could not read server-only keys to check for"; exit 1; }
+          echo "::add-mask::$SECRET_KEY"; echo "::add-mask::$SERVICE_ROLE_KEY"; echo "::add-mask::$JWT_SECRET"
+          if grep -rlF -e "$SECRET_KEY" -e "$SERVICE_ROLE_KEY" -e "$JWT_SECRET" apps/web/.next/static; then
+            echo "::error::A server-only key value reached the client bundle"; exit 1
+          fi
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the scan needs every commit it may look at
+          persist-credentials: false
+      # Third-party action, so pinned to a commit; Dependabot bumps the SHA and the comment together.
+      # No licence key needed while the repo belongs to a personal account (an org repo needs GITLEAKS_LICENSE).
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # read-only here; used to list PR commits
+          GITLEAKS_ENABLE_COMMENTS: "false" # commenting needs pull-requests: write, which this job doesn't get
