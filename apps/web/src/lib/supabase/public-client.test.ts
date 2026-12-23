@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchWithTimeout } from "./public-client";
+import { fetchWithTimeout } from "./env";
 
 // The client is a module-level singleton, so each test imports a fresh copy of the module.
 async function loadGetPublicSupabase() {

@@ -52,9 +52,19 @@ jobs:
       # Same Supabase as on your PC, in the runner's Docker. Start applies migrations and seed.sql.
       # Services the build doesn't need are skipped to save about a minute.
       - name: Start local Supabase
-        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,supavisor,storage-api,realtime
+        # Mailpit stays on: the e2e tests read sign-in emails from it.
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,storage-api,realtime
       - name: Check database access rules
         run: docker exec -i supabase_db_nfl-dashboard psql -U postgres -d postgres -v ON_ERROR_STOP=1 < .github/scripts/check-db-privileges.sql
+      - name: Database tests (pgTAP)
+        run: npx supabase test db
+      # Splinter, Supabase's linter: fails on any security warning (e.g. a table without RLS).
+      - name: Supabase security advisors
+        run: node .github/scripts/check-advisors.mjs
+      - name: Database types match the migrations
+        run: |
+          npx supabase gen types typescript --local > /tmp/database.types.ts
+          diff -u apps/web/src/lib/supabase/database.types.ts /tmp/database.types.ts || { echo "::error::Run npm run db:types and commit the result"; exit 1; }
       - name: Point the app at it
         run: |
           eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
@@ -76,6 +86,29 @@ jobs:
           if grep -rlF -e "$SECRET_KEY" -e "$SERVICE_ROLE_KEY" -e "$JWT_SECRET" apps/web/.next/static; then
             echo "::error::A server-only key value reached the client bundle"; exit 1
           fi
+      - name: Install the Playwright browser
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      # Real browser against next start + this Supabase. Passing tests aren't enough: the server's
+      # own log must also be free of render errors and error-level lines (M1b found a prerender
+      # error that every test passed through).
+      - name: End-to-end tests
+        env:
+          FORCE_COLOR: "0" # colour codes around "[WebServer] " would hide lines from the grep below
+        run: |
+          set -o pipefail
+          npm run e2e 2>&1 | tee /tmp/e2e.log
+          # Next's own errors start with ⨯; ours are JSON lines with level error or fatal.
+          if grep -nE '\[WebServer\] +(⨯|Error: |\{"level":"(error|fatal)")' /tmp/e2e.log; then
+            echo "::error::The server logged errors during the e2e run (see lines above)"; exit 1
+          fi
+      - name: Keep the Playwright report when e2e fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
 
   secrets:
     name: Secret scan (gitleaks)
