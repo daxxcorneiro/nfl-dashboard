@@ -55,6 +55,15 @@ jobs:
         run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,supavisor,storage-api,realtime
       - name: Check database access rules
         run: docker exec -i supabase_db_nfl-dashboard psql -U postgres -d postgres -v ON_ERROR_STOP=1 < .github/scripts/check-db-privileges.sql
+      - name: Database tests (pgTAP)
+        run: npx supabase test db
+      # Splinter, Supabase's linter: fails on any security warning (e.g. a table without RLS).
+      - name: Supabase security advisors
+        run: node .github/scripts/check-advisors.mjs
+      - name: Database types match the migrations
+        run: |
+          npx supabase gen types typescript --local > /tmp/database.types.ts
+          diff -u apps/web/src/lib/supabase/database.types.ts /tmp/database.types.ts || { echo "::error::Run npm run db:types and commit the result"; exit 1; }
       - name: Point the app at it
         run: |
           eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
