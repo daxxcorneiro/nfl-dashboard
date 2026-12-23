@@ -25,6 +25,6 @@
     "e2e": "npm run e2e -w @nfl/web"
   },
   "devDependencies": {
-    "supabase": "^3.6.0"
+    "supabase": "^3.7.0"
   }
 }
