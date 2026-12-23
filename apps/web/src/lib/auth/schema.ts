@@ -1,12 +1,11 @@
 import { z } from "zod";
+import { DISPLAY_NAME_MAX, DISPLAY_NAME_MIN } from "./limits";
 
-// One schema per form, shared by the form (client-side hints) and the server action (the real
-// check). The database repeats the hard limits as CHECK constraints, so even a bypassed action
-// can't store bad data.
+// One schema per form, used by the server action (the real check). Client components import
+// the limits from ./limits instead, which keeps zod out of the browser bundle. The database
+// repeats the hard limits as CHECK constraints, so even a bypassed action can't store bad data.
 
-// Mirrors the CHECK constraints on public.profiles.display_name.
-export const DISPLAY_NAME_MIN = 2;
-export const DISPLAY_NAME_MAX = 30;
+export { DISPLAY_NAME_MAX, DISPLAY_NAME_MIN };
 
 // Counts characters the way Postgres char_length does (code points). String .length counts
 // UTF-16 units, so "🏈" would pass a min(2) here and then fail the database's CHECK.

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 import { AUTH_COOKIE_OPTIONS, fetchWithTimeout, REQUEST_TIMEOUT_MS, supabasePublishableKey, supabaseUrl } from "./env";
@@ -9,6 +10,11 @@ import { AUTH_COOKIE_OPTIONS, fetchWithTimeout, REQUEST_TIMEOUT_MS, supabasePubl
 // or one user's session could leak into another's.
 export async function createSupabaseServerClient(): Promise<SupabaseClient<Database>> {
   const cookieStore = await cookies();
+  // Supabase reads the clock (Date.now) to check token expiry. With Partial Prefetching,
+  // cookies() can resolve while Next.js prerenders a prefetch, where reading the clock is an
+  // error. io() keeps everything after it out of prerenders (it resolves at once in requests,
+  // actions and route handlers).
+  await io();
   return createServerClient<Database>(supabaseUrl(), supabasePublishableKey(), {
     cookieOptions: AUTH_COOKIE_OPTIONS,
     global: { fetch: fetchWithTimeout(REQUEST_TIMEOUT_MS) },

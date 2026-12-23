@@ -1,36 +1,6 @@
 import Link from "next/link";
-import { cacheLife } from "next/cache";
 import { readableTextColor } from "@/lib/color";
-import { getPublicSupabase } from "@/lib/supabase/public-client";
-
-// Display order; the same values the teams table's check constraints allow.
-const CONFERENCES = ["AFC", "NFC"] as const;
-const DIVISIONS = ["East", "North", "South", "West"] as const;
-
-type Team = {
-  id: string;
-  city: string;
-  name: string;
-  conference: (typeof CONFERENCES)[number];
-  division: (typeof DIVISIONS)[number];
-  primary_color: string;
-};
-
-// Teams almost never change, so the result is cached for hours instead of hitting the DB per visit.
-async function getTeams(): Promise<Team[]> {
-  "use cache";
-  cacheLife("hours");
-
-  const { data, error } = await getPublicSupabase()
-    .from("teams")
-    .select("id, city, name, conference, division, primary_color")
-    .order("conference")
-    .order("division")
-    .order("city");
-
-  if (error) throw new Error(`Loading teams failed: ${error.message}`, { cause: error });
-  return data;
-}
+import { CONFERENCES, DIVISIONS, getTeams } from "@/lib/data/teams";
 
 export default async function TeamsPage() {
   const teams = await getTeams();

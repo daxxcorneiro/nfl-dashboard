@@ -21,7 +21,8 @@
     "db:reset": "supabase db reset",
     "db:status": "supabase status",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --local > apps/web/src/lib/supabase/database.types.ts"
+    "db:types": "supabase gen types typescript --local > apps/web/src/lib/supabase/database.types.ts",
+    "e2e": "npm run e2e -w @nfl/web"
   },
   "devDependencies": {
     "supabase": "^3.6.0"
