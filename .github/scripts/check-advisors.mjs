@@ -20,7 +20,9 @@ try {
   process.exit(1);
 }
 
-const json = output.match(/\{"results"[\s\S]*\}/)?.[0];
+// With zero findings the CLI prints "No issues found" to stderr and nothing to stdout
+// (seen on CI's fresh database, 2026-12-23), so empty stdout means a clean result.
+const json = output.trim() === "" ? '{"results":[]}' : output.match(/\{"results"[\s\S]*\}/)?.[0];
 if (!json) {
   console.error("::error::Could not read the advisors' JSON output:\n" + output);
   process.exit(1);

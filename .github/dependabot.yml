@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # @types/node must match the Node.js major we run (24, see "engines"); bump it with Node itself.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       # One PR for minor/patch bumps instead of one per package.
       minor-and-patch:
