@@ -1,0 +1,20 @@
+{
+  // The ingest worker: a Cloudflare Worker with a cron trigger and no public endpoints.
+  // Local: `npm run dev -w @nfl/ingest`, then trigger a run with `npm run tick -w @nfl/ingest`.
+  // Secrets (BALLDONTLIE_API_KEY, SUPABASE_SECRET_KEY, REVALIDATE_SECRET) come from .dev.vars
+  // locally and `wrangler secret put` in production, never from this file.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "nfl-ingest",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    // Every minute. The worker itself decides whether this minute needs an upstream call (src/schedule.ts).
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "SPORTS_PROVIDER": "fixture",
+    "LOG_LEVEL": "info"
+  },
+  "observability": { "enabled": true }
+}

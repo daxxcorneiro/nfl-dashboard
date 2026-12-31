@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { readableTextColor } from "@/lib/color";
+import { TeamBadge } from "@/components/team-badge";
 import { CONFERENCES, DIVISIONS, getTeams } from "@/lib/data/teams";
 
 export default async function TeamsPage() {
@@ -26,13 +26,7 @@ export default async function TeamsPage() {
                     .filter((t) => t.conference === conference && t.division === division)
                     .map((team) => (
                       <li key={team.id} className="flex items-center gap-3">
-                        <span
-                          className="inline-flex h-9 w-12 items-center justify-center rounded-md text-sm font-bold"
-                          style={{ backgroundColor: team.primary_color, color: readableTextColor(team.primary_color) }}
-                          aria-hidden="true"
-                        >
-                          {team.id}
-                        </span>
+                        <TeamBadge id={team.id} color={team.primary_color} />
                         <span>
                           {team.city} {team.name}
                         </span>

@@ -2,7 +2,7 @@
 
 Live NFL scores, box scores, player and team stats, standings, search, a pick'em game and game highlights. Built with Next.js, Supabase and Cloudflare, on free tiers.
 
-> Status: **M0 foundation** (repo, local Supabase, first tables, CI). See the roadmap in [docs/architecture.md](docs/architecture.md).
+> Status: **M2 live scores** in progress (done: foundation, sign-in, score worker, live scoreboard). See the roadmap in [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 Next.js 16 + React 19 + TypeScript · Tailwind CSS 4 · Supabase (Postgres with Row Level Security, Auth, Realtime) · Docker for local Supabase · Cloudflare Workers (hosting and the live-data job) · GitHub Actions (CI and the nightly stats import) · Vitest and Playwright.
@@ -38,11 +38,21 @@ Windows PowerShell: use `npx.cmd` / `npm.cmd` if script execution is disabled, a
 ## Project layout
 ```
 apps/web/            Next.js app (pages in src/app, helpers in src/lib)
-supabase/            config.toml, migrations/, seed.sql
+workers/ingest/      Cloudflare Worker: copies live scores into Postgres every minute (see its README)
+supabase/            config.toml, migrations/, seed.sql, tests/ (pgTAP)
 docs/                architecture, security, accessibility, decisions
 .github/             CI workflow, Dependabot, PR and issue templates
 ```
-More workspaces arrive with later milestones: `workers/ingest` (live data), `jobs/nflverse-import` (nightly stats), `packages/shared` (schemas and types).
+More workspaces arrive with later milestones: `jobs/nflverse-import` (nightly stats), `packages/shared` (schemas and types).
+
+Live data locally: `npm run dev:ingest` starts the worker, and `npm run tick -- --force` runs it once (details in [workers/ingest/README.md](workers/ingest/README.md)).
+
+## Troubleshooting live scores
+Scores travel worker → Postgres → Supabase Realtime → open page. Check in that order:
+1. Worker: its last `ingest.tick` line or the newest `ingest_runs` row (see [workers/ingest/README.md](workers/ingest/README.md)).
+2. Page loads but shows an error: search the server log for `games.load_failed` (it has the cause and request id).
+3. "Live updates paused": the browser console has `scores.live_paused` with the reason, then `scores.live_resumed`. Reproduce it with DevTools → Network → Offline.
+4. Loads fine but never updates: the `games` table must be in the `supabase_realtime` publication (`npm run db:test` checks it).
 
 ## Security
 Secrets never go in git: `.env.local` is ignored, and CI runs a secret scan on every pull request. Report vulnerabilities as described in [SECURITY.md](SECURITY.md).

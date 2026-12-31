@@ -52,8 +52,8 @@ jobs:
       # Same Supabase as on your PC, in the runner's Docker. Start applies migrations and seed.sql.
       # Services the build doesn't need are skipped to save about a minute.
       - name: Start local Supabase
-        # Mailpit stays on: the e2e tests read sign-in emails from it.
-        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,storage-api,realtime
+        # Mailpit and Realtime stay on: the e2e tests read sign-in emails and watch live scores.
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,storage-api
       - name: Check database access rules
         run: docker exec -i supabase_db_nfl-dashboard psql -U postgres -d postgres -v ON_ERROR_STOP=1 < .github/scripts/check-db-privileges.sql
       - name: Database tests (pgTAP)
@@ -65,6 +65,12 @@ jobs:
         run: |
           npx supabase gen types typescript --local > /tmp/database.types.ts
           diff -u apps/web/src/lib/supabase/database.types.ts /tmp/database.types.ts || { echo "::error::Run npm run db:types and commit the result"; exit 1; }
+          diff -u workers/ingest/src/database.types.ts /tmp/database.types.ts || { echo "::error::The worker's copy is stale. Run npm run db:types and commit the result"; exit 1; }
+      # The worker writes fixture games into the CI database through the real Supabase API, twice:
+      # the first run must change rows, the second none (A4: no duplicate Realtime events).
+      - name: Ingest worker against the local database
+        working-directory: workers/ingest
+        run: npm run test:db
       - name: Point the app at it
         run: |
           eval "$(npx supabase status -o env | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"

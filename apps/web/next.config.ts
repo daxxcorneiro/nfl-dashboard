@@ -7,6 +7,10 @@ const isDev = process.env.NODE_ENV !== "production";
 // that follow a form post, so both must be listed.
 const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "";
 
+// Live scores arrive over a WebSocket to the same Supabase host (http → ws, https → wss). CSP
+// treats that as a separate origin.
+const realtimeOrigin = supabaseOrigin.replace(/^http/, "ws");
+
 // Content Security Policy: what the page may load and where it may connect.
 // script-src keeps 'unsafe-inline' because Next.js inlines its bootstrap scripts, and a nonce
 // would force every page to render per request (losing the static shell /teams relies on).
@@ -21,7 +25,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ""}${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${supabaseOrigin ? ` ${supabaseOrigin} ${realtimeOrigin}` : ""}${isDev ? " ws:" : ""}`,
   `form-action 'self'${supabaseOrigin ? ` ${supabaseOrigin}` : ""} https://accounts.google.com`,
   "frame-ancestors 'none'", // nobody may put our pages in an iframe (clickjacking)
   "object-src 'none'",

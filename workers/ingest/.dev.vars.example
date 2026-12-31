@@ -1,0 +1,8 @@
+# Copy to .dev.vars (git-ignored) for `npm run dev -w @nfl/ingest`. Names only here, never values.
+# Local Supabase values come from `npx supabase status -o env` (API_URL and SECRET_KEY).
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_SECRET_KEY=
+# Only needed with SPORTS_PROVIDER=balldontlie. Create a free key at app.balldontlie.io.
+BALLDONTLIE_API_KEY=
+SPORTS_PROVIDER=fixture
+LOG_LEVEL=info
