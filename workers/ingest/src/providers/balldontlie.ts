@@ -143,7 +143,9 @@ export class BalldontlieProvider implements Provider {
 
   constructor(
     private readonly apiKey: string,
-    private readonly fetchImpl: typeof fetch = fetch,
+    // Wrapped, not passed as is: this.fetchImpl(...) would call the built-in fetch as a method of
+    // this object, which Cloudflare rejects with "Illegal invocation" (Node allows it).
+    private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init),
   ) {}
 
   async fetchGames(query: GamesQuery): Promise<FetchResult> {

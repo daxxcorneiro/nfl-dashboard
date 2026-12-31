@@ -40,6 +40,15 @@ describe("statusLabel", () => {
   });
 });
 
+describe("a game with a day but no time yet", () => {
+  const tbd = game({ status: "scheduled", statusText: "TBD", kickoffAt: "2027-01-10T05:00:00+00:00" });
+
+  it("says so instead of showing the placeholder midnight, on the right day everywhere", () => {
+    expect(statusLabel(tbd, "America/New_York")).toBe("Time TBD");
+    expect(groupByDay([tbd], "America/Los_Angeles").map((d) => d.day)).toEqual(["Sunday, January 10"]);
+  });
+});
+
 describe("days and weeks", () => {
   it("groups by the viewer's calendar day, so a late game moves with the time zone", () => {
     const late = game({ id: 2, kickoffAt: "2027-01-04T01:20:00+00:00" });

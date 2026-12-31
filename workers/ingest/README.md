@@ -23,7 +23,9 @@ Local Supabase must be running (`npm run db:start`).
 
 1. Copy `.dev.vars.example` to `.dev.vars` (git-ignored) and fill in `SUPABASE_SECRET_KEY` from `npx supabase status` (the "Secret" key; it never goes in the web app).
 2. `npm run dev:ingest` starts the worker on http://127.0.0.1:8788 in wrangler's test mode.
-3. In a second terminal: `npm run tick -- --force` loads the whole season now (up to 3 calls, so wait a minute between forced runs with the real provider). The worker's terminal prints an `ingest.tick` line.
+3. In a second terminal: `npm run tick -- --force` loads the whole season now (up to 3 calls, so wait a minute between forced runs with the real provider). It prints the result; the worker's terminal has the same lines.
+
+Settings are read when the worker starts, so restart it after editing `.dev.vars`.
 
 The default provider is `fixture` (a recorded week in `fixtures/`, re-dated onto today). For real data, add `BALLDONTLIE_API_KEY` to `.dev.vars` and set `SPORTS_PROVIDER=balldontlie`.
 

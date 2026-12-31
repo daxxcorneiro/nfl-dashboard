@@ -82,7 +82,11 @@ export const isLive = (game: Game): boolean => game.status === "in_progress" || 
 /** Finished or called off: its score won't move again, so nobody needs a live connection for it. */
 export const isSettled = (game: Game): boolean => game.status === "final" || game.status === "canceled";
 
+/** Late-season games get a day before they get a time; the provider sends midnight Eastern as a placeholder. */
+const isTimeUnknown = (game: Game): boolean => game.status === "scheduled" && game.statusText === "TBD";
+
 export function statusLabel(game: Game, timeZone: string): string {
+  if (isTimeUnknown(game)) return "Time TBD";
   if (game.status === "scheduled") return formatTime(game.kickoffAt, timeZone);
   if (game.status === "final" && (game.linescore?.homeOt != null || game.linescore?.awayOt != null)) return "Final/OT";
   return STATUS_LABELS[game.status] ?? game.statusText ?? game.status;
@@ -104,7 +108,8 @@ export function groupByDay(games: Game[], timeZone: string): { day: string; game
   const days = new Map<string, Game[]>();
   const ordered = [...games].sort((a, b) => Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt) || a.id - b.id);
   for (const game of ordered) {
-    const day = formatDay(game.kickoffAt, timeZone);
+    // A placeholder midnight is only the right day in Eastern Time (it's still Saturday in Denver).
+    const day = formatDay(game.kickoffAt, isTimeUnknown(game) ? SERVER_TIME_ZONE : timeZone);
     days.set(day, [...(days.get(day) ?? []), game]);
   }
   return [...days].map(([day, dayGames]) => ({ day, games: dayGames }));

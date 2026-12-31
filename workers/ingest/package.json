@@ -5,7 +5,7 @@
   "description": "Cron worker: pulls NFL games from the provider into Postgres every minute during games.",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --test-scheduled --port 8788",
+    "dev": "node scripts/check-port.mjs && wrangler dev --test-scheduled --port 8788",
     "tick": "node scripts/tick.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

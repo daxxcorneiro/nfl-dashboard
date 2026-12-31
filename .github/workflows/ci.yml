@@ -52,8 +52,8 @@ jobs:
       # Same Supabase as on your PC, in the runner's Docker. Start applies migrations and seed.sql.
       # Services the build doesn't need are skipped to save about a minute.
       - name: Start local Supabase
-        # Mailpit stays on: the e2e tests read sign-in emails from it.
-        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,storage-api,realtime
+        # Mailpit and Realtime stay on: the e2e tests read sign-in emails and watch live scores.
+        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,storage-api
       - name: Check database access rules
         run: docker exec -i supabase_db_nfl-dashboard psql -U postgres -d postgres -v ON_ERROR_STOP=1 < .github/scripts/check-db-privileges.sql
       - name: Database tests (pgTAP)

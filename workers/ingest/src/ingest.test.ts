@@ -76,9 +76,17 @@ describe("runTick", () => {
     expect(lines).toContainEqual(expect.objectContaining({ level: "warn", event: "provider.game_skipped", provider_id: "bdl:7", reason: "unknown_team" }));
   });
 
+  it("logs the original error behind a failed call, so the log alone explains it", async () => {
+    const { lines, log } = capture();
+    const error = new UpstreamError("network", "Couldn't reach the provider", { upstreamCalls: 1 }, { cause: new TypeError("Illegal invocation") });
+    await runTick({ now, provider: failing(error), db: new FakeDb(LIVE), log });
+    expect(lines).toContainEqual(expect.objectContaining({ event: "upstream.error", err: expect.objectContaining({ cause: expect.objectContaining({ message: "Illegal invocation" }) }) }));
+  });
+
   it("never logs the API key, even inside an error's fields", async () => {
     const { lines, log } = capture();
     log.warn({ event: "x", headers: { Authorization: "secret-key-123" }, apiKey: "secret-key-123" });
+    log.warn({ event: "x", err: new Error("outer", { cause: { request: { headers: { authorization: "secret-key-123" } } } }) });
     expect(JSON.stringify(lines)).not.toContain("secret-key-123");
   });
 });

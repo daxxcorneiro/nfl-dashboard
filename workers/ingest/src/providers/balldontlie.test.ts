@@ -58,6 +58,19 @@ describe("parseGames (zod at the boundary)", () => {
 });
 
 describe("BalldontlieProvider (A5: upstream failures)", () => {
+  it("calls the built-in fetch the way Cloudflare requires (not as a method of our object)", async () => {
+    // Workers throw "Illegal invocation" when fetch's `this` is anything but the global; Node doesn't.
+    vi.stubGlobal("fetch", async function (this: unknown) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      return json({ data: [], meta: {} });
+    });
+    try {
+      await expect(new BalldontlieProvider(KEY).fetchGames({ kind: "season", season: 2026 })).resolves.toMatchObject({ upstreamCalls: 1 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("leaves retryAfterSeconds empty when a 429 has no retry-after header", async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => json({}, { status: 429 }));
     const error = await upstreamError(new BalldontlieProvider(KEY, fetchImpl).fetchGames({ kind: "season", season: 2026 }));

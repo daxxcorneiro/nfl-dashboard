@@ -7,11 +7,14 @@ type Level = "debug" | "info" | "warn" | "error";
 const ORDER: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
 // Never log credentials. The worker holds three: the provider key, the Supabase secret key and
-// the revalidate secret. Redaction by field name covers top level and one level down.
+// the revalidate secret. Redaction by field name, at every depth that gets logged.
 const SECRET_KEYS = new Set(["authorization", "apikey", "api_key", "token", "secret", "password", "cookie"]);
 
+const MAX_DEPTH = 5; // deep enough for an error inside an error, with its details
+
 function redact(value: unknown, depth = 0): unknown {
-  if (value === null || typeof value !== "object" || depth > 1) return value;
+  if (value === null || typeof value !== "object") return value;
+  if (depth > MAX_DEPTH) return "[too deep]";
   if (value instanceof Error) return { name: value.name, message: value.message, cause: redact(value.cause, depth + 1) };
   return Object.fromEntries(
     Object.entries(value).map(([key, inner]) => [key, SECRET_KEYS.has(key.toLowerCase()) ? "[redacted]" : redact(inner, depth + 1)]),
