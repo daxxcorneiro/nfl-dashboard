@@ -1,0 +1,28 @@
+{
+  "name": "@nfl/ingest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cron worker: pulls NFL games from the provider into Postgres every minute during games.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled --port 8788",
+    "tick": "node scripts/tick.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:db": "node scripts/with-local-supabase.mjs vitest run test/integration"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "eslint": "^10",
+    "typescript": "^7",
+    "typescript-eslint": "8.76.0",
+    "vitest": "^5.1.2",
+    "wrangler": "4.177.0"
+  }
+}

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "games": {
                   Row: {
-                    "away_score": number | null,"away_team_id": string,"clock": string | null,"created_at": string,"home_score": number | null,"home_team_id": string,"id": number,"kickoff_at": string,"period": number | null,"provider_id": string,"season": number,"season_type": string,"status": string,"updated_at": string,"venue": string | null,"week": number
+                    "away_score": number | null,"away_team_id": string,"clock": string | null,"created_at": string,"home_score": number | null,"home_team_id": string,"id": number,"kickoff_at": string,"linescore": Json | null,"period": number | null,"provider_id": string,"provider_updated_at": string | null,"season": number,"season_type": string,"status": string,"status_text": string | null,"updated_at": string,"venue": string | null,"week": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_score"?: number | null,"away_team_id": string,"clock"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id": string,"id"?: never,"kickoff_at": string,"period"?: number | null,"provider_id": string,"season": number,"season_type": string,"status"?: string,"updated_at"?: string,"venue"?: string | null,"week": number
+                    "away_score"?: number | null,"away_team_id": string,"clock"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id": string,"id"?: never,"kickoff_at": string,"linescore"?: Json | null,"period"?: number | null,"provider_id": string,"provider_updated_at"?: string | null,"season": number,"season_type": string,"status"?: string,"status_text"?: string | null,"updated_at"?: string,"venue"?: string | null,"week": number
                   }
                   Update: {
-                    "away_score"?: number | null,"away_team_id"?: string,"clock"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id"?: string,"id"?: never,"kickoff_at"?: string,"period"?: number | null,"provider_id"?: string,"season"?: number,"season_type"?: string,"status"?: string,"updated_at"?: string,"venue"?: string | null,"week"?: number
+                    "away_score"?: number | null,"away_team_id"?: string,"clock"?: string | null,"created_at"?: string,"home_score"?: number | null,"home_team_id"?: string,"id"?: never,"kickoff_at"?: string,"linescore"?: Json | null,"period"?: number | null,"provider_id"?: string,"provider_updated_at"?: string | null,"season"?: number,"season_type"?: string,"status"?: string,"status_text"?: string | null,"updated_at"?: string,"venue"?: string | null,"week"?: number
                   }
                   Relationships: [
                     {
@@ -48,6 +48,20 @@ isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
     }
+                  ]
+                },"ingest_runs": {
+                  Row: {
+                    "duration_ms": number,"error_code": string | null,"id": number,"job": string,"rows_changed": number,"started_at": string,"status": string,"upstream_calls": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "duration_ms": number,"error_code"?: string | null,"id"?: never,"job": string,"rows_changed"?: number,"started_at"?: string,"status": string,"upstream_calls"?: number
+                  }
+                  Update: {
+                    "duration_ms"?: number,"error_code"?: string | null,"id"?: never,"job"?: string,"rows_changed"?: number,"started_at"?: string,"status"?: string,"upstream_calls"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"players": {
                   Row: {
@@ -109,7 +123,11 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "ingest_upsert_games":
+{ Args: { "games": Json }; Returns: {
+              "game_id": number
+            }[]
+                           }
           }
           Enums: {
             [_ in never]: never
