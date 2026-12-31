@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased: M2 live scores
+- Public REST API: `/api/v1/games`, `/api/v1/games/{id}` and `/api/health`, with an OpenAPI spec checked against real responses, cursor paging, ETags, a rate limit, and caching the score worker refreshes.
 - Score worker (`workers/ingest`): a Cloudflare Worker that copies games from BALLDONTLIE (or a recorded week) into Postgres, writing only what changed; each run is recorded in `ingest_runs`.
 - Live scoreboard on `/`: games by day in the visitor's time zone, quarter scores, a week picker driven by the URL, and live updates through Supabase Realtime with a "paused" notice when the connection drops.
 

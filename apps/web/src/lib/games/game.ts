@@ -67,6 +67,9 @@ export const weekName = (week: number): string => PLAYOFFS[week] ?? `Week ${week
 export const weekHref = (season: number, week: number): string => `/?season=${season}&week=${week}`;
 
 // ---------------------------------------------------------------- status
+/** Every status a game can have (the same list as the games table's check constraint). */
+export const GAME_STATUSES = ["scheduled", "in_progress", "halftime", "final", "postponed", "canceled", "delayed", "suspended"] as const;
+
 const STATUS_LABELS: Record<string, string> = {
   in_progress: "Live",
   halftime: "Halftime",

@@ -43,6 +43,7 @@ Every run logs exactly one `ingest.tick` line (`decision`, `reason`, `status`, `
 | `cause: schema_mismatch` | The provider changed its JSON. The message names the field; nothing was written. |
 | `provider.game_skipped` with `reason: unknown_team` | An abbreviation missing from `src/teams.ts`. |
 | `ingest.failed` with `cause: db_…` | A Postgres error code (e.g. `db_23514` = a check constraint). |
+| `revalidate.failed` | Scores were stored, but the web app didn't take the "these games changed" call. Check `WEB_URL`, that the site is running, and that `REVALIDATE_SECRET` matches. |
 | `ingest.config_invalid` | A setting is missing; the message names it (never its value). |
 
 Set `LOG_LEVEL=debug` in `.dev.vars` to also see quiet-minute decisions.

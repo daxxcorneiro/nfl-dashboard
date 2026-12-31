@@ -23,7 +23,11 @@ A PostgREST error `42501 permission denied` with a `GRANT ...` hint means step 2
 | Publishable (`sb_publishable_…`) | `apps/web/.env.local` (local), Cloudflare env (prod) | Yes: it can only do what RLS allows |
 | Secret / service_role | Cloudflare secrets for the worker, GitHub Actions secrets for the nightly job | **Never** |
 | BALLDONTLIE, YouTube API keys | Server-side secrets only | Never |
+| `REVALIDATE_SECRET` | The web app's and the worker's server settings (same value) | Never |
 `.env*` files are git-ignored except `.env.example`, which holds names only.
+
+## Public API
+`/api/v1` and `/api/health` are open to everyone and read-only. They skip the sign-in step and ignore cookies, so a shared cache can never hold someone's session. Input is checked before it reaches a query; errors never include SQL, stack traces or the input. The rate limit (60 a minute per IP) counts in one server's memory and trusts `X-Forwarded-For`, which a caller can fake: before launch (M7) it needs a Cloudflare rule. `ingest_status` is public on purpose (one timestamp); `ingest_runs` stays private.
 
 ## Automated checks
 On every pull request and push to main (`.github/workflows/ci.yml`): gitleaks secret scan of the new commits (the whole history on the weekly schedule and on a manual run); the database access check above; a build check that no server-only key name, secret-key prefix, JWT or the runner's actual secret values reach the browser bundle; lint, typecheck, tests, build. Run the workflow manually once right after the first push so the initial history gets a full scan. Dependabot opens weekly update PRs. Planned: CodeQL, GitHub secret scanning with push protection, Supabase Splinter audit and pgTAP RLS tests (see the audit checklist in the design).
