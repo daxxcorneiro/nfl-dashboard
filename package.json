@@ -27,6 +27,6 @@
     "tick": "npm run tick -w @nfl/ingest --"
   },
   "devDependencies": {
-    "supabase": "^3.7.0"
+    "supabase": "^3.8.0"
   }
 }
