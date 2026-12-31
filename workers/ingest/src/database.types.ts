@@ -63,6 +63,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"ingest_status": {
+                  Row: {
+                    "job": string,"last_success_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "job": string,"last_success_at": string
+                  }
+                  Update: {
+                    "job"?: string,"last_success_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"players": {
                   Row: {
                     "created_at": string,"first_name": string,"id": number,"jersey": number | null,"last_name": string,"position": string | null,"provider_id": string,"team_id": string | null,"updated_at": string

@@ -5,4 +5,8 @@ SUPABASE_SECRET_KEY=
 # Only needed with SPORTS_PROVIDER=balldontlie. Create a free key at app.balldontlie.io.
 BALLDONTLIE_API_KEY=
 SPORTS_PROVIDER=fixture
+# Optional: tells the web app which games changed, so its API drops the old copies at once.
+# REVALIDATE_SECRET must be the same value as in apps/web/.env.local (32 characters or more).
+WEB_URL=http://localhost:3000
+REVALIDATE_SECRET=
 LOG_LEVEL=info

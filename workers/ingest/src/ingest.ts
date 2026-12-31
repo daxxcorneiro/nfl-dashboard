@@ -12,7 +12,7 @@ export const FORCE_CRON = "force";
 
 export type TickResult = { decision: Decision; run: IngestRun; changedIds: number[] };
 
-export async function runTick(deps: { now: Date; provider: Provider; db: IngestDb; log: Logger; force?: boolean }): Promise<TickResult> {
+export async function runTick(deps: { now: Date; provider: Provider; db: IngestDb; log: Logger; force?: boolean; revalidate?: (gameIds: number[]) => Promise<void> }): Promise<TickResult> {
   const { now, provider, db, log } = deps;
   const started = Date.now();
   let decision: Decision = { action: "skip", reason: "quiet_minute" };
@@ -57,6 +57,14 @@ export async function runTick(deps: { now: Date; provider: Provider; db: IngestD
     }
 
     changedIds = await db.upsertGames(result.games);
+    if (changedIds.length > 0 && deps.revalidate) {
+      // The scores are safely stored, so a failure here only means the API is briefly behind.
+      try {
+        await deps.revalidate(changedIds);
+      } catch (error) {
+        log.warn({ event: "revalidate.failed", games: changedIds.length, err: error });
+      }
+    }
     return await finish("ok", null);
   } catch (error) {
     if (error instanceof UpstreamError) {

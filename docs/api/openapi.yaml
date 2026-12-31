@@ -1,0 +1,162 @@
+openapi: 3.1.0
+info:
+  title: NFL Dashboard API
+  version: 1.0.0
+  description: >-
+    Read-only NFL games and scores. No key needed; 60 requests a minute per IP address.
+    New fields may appear within v1, so ignore fields you don't know. Explained in docs/api.md.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/v1/games:
+    get:
+      operationId: listGames
+      summary: List a season's games in kickoff order
+      parameters:
+        - { name: season, in: query, description: Defaults to the current season, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+        - { name: week, in: query, description: 1-18 regular season; 19-22 playoffs, schema: { type: integer, minimum: 1, maximum: 22 } }
+        - { name: team, in: query, description: Home or away team id, schema: { type: string, pattern: "^[A-Z]{2,3}$" }, example: KC }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/GameStatus" } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: cursor, in: query, description: meta.nextCursor of the previous page, schema: { type: string, maxLength: 200 } }
+        - { $ref: "#/components/parameters/IfNoneMatch" }
+      responses:
+        "200":
+          description: One page of games
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/GameList" } } }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "405": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /api/v1/games/{id}:
+    get:
+      operationId: getGame
+      summary: Get one game
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { $ref: "#/components/parameters/IfNoneMatch" }
+      responses:
+        "200":
+          description: The game
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, X-Request-Id: { $ref: "#/components/headers/RequestId" } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/GameResponse" } } }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "405": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Is the app up, and are scores fresh?
+      responses:
+        "200":
+          description: Working (ok), or a game is on and scores are over 10 minutes old (degraded)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "405": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503":
+          description: The database can't be reached (down)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Health" } } }
+components:
+  parameters:
+    IfNoneMatch: { name: If-None-Match, in: header, description: The ETag you already have, schema: { type: string } }
+  headers:
+    ETag: { description: Fingerprint of this answer; send it back as If-None-Match, schema: { type: string } }
+    RequestId: { description: Quote this when reporting a problem, schema: { type: string } }
+  responses:
+    NotModified: { description: Your copy is still current (no body) }
+    Problem:
+      description: The request failed
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    RateLimited:
+      description: Too many requests; wait the number of seconds in Retry-After
+      headers: { Retry-After: { schema: { type: integer } } }
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+  schemas:
+    GameStatus:
+      type: string
+      enum: [scheduled, in_progress, halftime, final, postponed, canceled, delayed, suspended]
+    Team:
+      type: object
+      required: [id, city, name, primaryColor]
+      properties:
+        id: { type: string, examples: [KC] }
+        city: { type: string, examples: [Kansas City] }
+        name: { type: string, examples: [Chiefs] }
+        primaryColor: { type: string, pattern: "^#[0-9A-F]{6}$" }
+    Linescore:
+      description: Points per quarter, then overtime (null when there was none)
+      type: object
+      required: [home, away, homeOt, awayOt]
+      properties:
+        home: { type: array, items: { type: integer } }
+        away: { type: array, items: { type: integer } }
+        homeOt: { type: [integer, "null"] }
+        awayOt: { type: [integer, "null"] }
+    Game:
+      type: object
+      required: [id, season, seasonType, week, kickoffAt, status, statusText, home, away, homeScore, awayScore, linescore, venue, updatedAt]
+      properties:
+        id: { type: integer }
+        season: { type: integer }
+        seasonType: { type: string, enum: [regular, post] }
+        week: { type: integer, minimum: 1, maximum: 22 }
+        kickoffAt: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/GameStatus" }
+        statusText: { description: The score provider's own wording, type: [string, "null"] }
+        home: { $ref: "#/components/schemas/Team" }
+        away: { $ref: "#/components/schemas/Team" }
+        homeScore: { description: null before kickoff, type: [integer, "null"] }
+        awayScore: { type: [integer, "null"] }
+        linescore: { anyOf: [{ $ref: "#/components/schemas/Linescore" }, { type: "null" }] }
+        venue: { type: [string, "null"] }
+        updatedAt: { type: string, format: date-time }
+    GameList:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/Game" } }
+        meta:
+          type: object
+          required: [season, limit, nextCursor]
+          properties:
+            season: { description: The season shown; null when there are no games at all, type: [integer, "null"] }
+            limit: { type: integer }
+            nextCursor: { description: null on the last page, type: [string, "null"] }
+    GameResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: "#/components/schemas/Game" } }
+    Health:
+      type: object
+      required: [status, version, database, lastIngestAt]
+      properties:
+        status: { type: string, enum: [ok, degraded, down] }
+        version: { type: string }
+        database: { type: string, enum: [ok, unreachable] }
+        lastIngestAt: { type: [string, "null"], format: date-time }
+    Problem:
+      description: RFC 9457 problem details
+      type: object
+      required: [type, title, status, detail, requestId]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        requestId: { type: string }
+        errors:
+          description: Which parameters were wrong
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties: { field: { type: string }, message: { type: string } }

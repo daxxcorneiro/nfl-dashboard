@@ -4,6 +4,7 @@ import { FORCE_CRON, runTick } from "./ingest";
 import { createLogger } from "./log";
 import { BalldontlieProvider } from "./providers/balldontlie";
 import { FixtureProvider } from "./providers/fixture";
+import { createRevalidator } from "./revalidate";
 
 // Cloudflare calls scheduled() on the cron in wrangler.jsonc. There is deliberately no way to
 // trigger a run over HTTP in production: fetch() answers 404 to everyone.
@@ -27,6 +28,7 @@ export default {
     const db = new SupabaseIngestDb(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
     // "force" is never a configured cron, so only a local test trigger (scripts/tick.mjs) can send it.
     const force = controller.cron === FORCE_CRON;
-    ctx.waitUntil(runTick({ now: new Date(controller.scheduledTime), provider, db, log, force }));
+    const revalidate = env.WEB_URL && env.REVALIDATE_SECRET ? createRevalidator(env.WEB_URL, env.REVALIDATE_SECRET) : undefined;
+    ctx.waitUntil(runTick({ now: new Date(controller.scheduledTime), provider, db, log, force, revalidate }));
   },
 };
